@@ -49,7 +49,9 @@ jobs:
       - name: Package
         run: |
           cp -f ./target/${{ matrix.target }}/release/upico upico
-          tar -czf upico_${{ github.ref_name }}.${{ matrix.core }}.tar.gz \
+          # ref_name is "<pr>/merge" on pull requests; keep the file name flat
+          version="${GITHUB_REF_NAME//\//-}"
+          tar -czf "upico_${version}.${{ matrix.core }}.tar.gz" \
             readme.md LICENSE-MIT LICENSE-APACHE install.sh upico.service upico
       - name: Upload build artifact
         uses: actions/upload-artifact@v4
