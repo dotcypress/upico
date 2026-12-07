@@ -19,6 +19,8 @@ jobs:
         run: cargo clippy -- -D warnings
       - name: Run cargo clippy (cm5)
         run: cargo clippy --no-default-features --features cm5 -- -D warnings
+      - name: Run cargo clippy (cm4-gpiod)
+        run: cargo clippy --no-default-features --features cm4-gpiod -- -D warnings
 
   build:
     name: Build ${{ matrix.core }}
@@ -33,6 +35,8 @@ jobs:
             target: armv7-unknown-linux-musleabihf
           - core: cm4-bookworm
             target: armv7-unknown-linux-musleabihf
+          - core: cm4-gpiod
+            target: aarch64-unknown-linux-musl
           - core: cm5
             target: aarch64-unknown-linux-musl
           - core: a06

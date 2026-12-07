@@ -85,9 +85,9 @@ impl Gpio {
     }
 }
 
-/// Linux GPIO character device backend (CM5 / RP1).
+/// Linux GPIO character device backend (CM5, and CM4 without WiringPi).
 /// The lines stay requested for as long as the service runs.
-#[cfg(feature = "cm5")]
+#[cfg(feature = "cdev")]
 mod backend {
     use crate::*;
     use gpiocdev::line::{Offset, Value};
@@ -153,7 +153,7 @@ mod backend {
 }
 
 /// Legacy backend: shells out to the WiringPi `gpio` utility.
-#[cfg(not(feature = "cm5"))]
+#[cfg(not(feature = "cdev"))]
 mod backend {
     use crate::*;
 

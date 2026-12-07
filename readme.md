@@ -41,6 +41,8 @@ Second project name is `atto`, cause 10<sup>−6</sup> * 10<sup>-12</sup> = 10<s
 2. Clone this repo: `git clone git@github.com:dotcypress/upico.git && cd upico`
 3. Build: `cargo build --release`
    * CM5: `cargo build --release --no-default-features --features cm5` (uses the Linux GPIO character device on the RP1 `pinctrl-rp1` chip; no WiringPi needed)
+   * CM4 without WiringPi (current Raspberry Pi OS): `cargo build --release --no-default-features --features cm4-gpiod` (uses the Linux GPIO character device on the `pinctrl-bcm2711` chip)
+   * The `cm4` and `cm4-bookworm` builds still need the deprecated WiringPi `gpio` utility.
 4. Install app: `sudo cp target/release/upico /usr/local/bin/`
 5. Install service: `sudo cp upico.service /etc/systemd/system/`
 6. Enable service: `sudo systemctl enable upico`
