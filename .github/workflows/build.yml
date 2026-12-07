@@ -91,6 +91,22 @@ jobs:
             ./upico.service
             ./upico
           outPath: upico_${{ github.ref_name }}.cm4-bookworm.tar.gz
+      - name: CM5 Build
+        run: cross build --release --target=aarch64-unknown-linux-musl --no-default-features --features cm5
+      - name: Copy CM5 binary
+        run : cp -f ./target/aarch64-unknown-linux-musl/release/upico upico
+      - name: Compress CM5 Build
+        uses: a7ul/tar-action@v1.1.0
+        with:
+          command: c
+          files: |
+            ./readme.md
+            ./LICENSE-MIT
+            ./LICENSE-APACHE
+            ./install.sh
+            ./upico.service
+            ./upico
+          outPath: upico_${{ github.ref_name }}.cm5.tar.gz
       - name: A06 Build
         run: cross build --release --target=armv7-unknown-linux-musleabihf --no-default-features --features a06
       - name: Copy A06 binary
@@ -122,3 +138,4 @@ jobs:
             upico_${{ github.ref_name }}.cm4.tar.gz
             upico_${{ github.ref_name }}.cm4-bookworm.tar.gz
             upico_${{ github.ref_name }}.a06.tar.gz
+            upico_${{ github.ref_name }}.cm5.tar.gz

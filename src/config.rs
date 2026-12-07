@@ -41,6 +41,24 @@ pub mod platform {
     pub const PIN_USB_OCP: usize = 28;
 }
 
+// CM5: GPIO is provided by the RP1 southbridge ("pinctrl-rp1" gpiochip) and
+// is driven through the Linux GPIO character device, not WiringPi.
+// Pin numbers are BCM offsets on that chip; GPIO0-27 match the CM4 layout.
+#[cfg(feature = "cm5")]
+pub mod platform {
+    pub const AUX_SWITCH: bool = true;
+    pub const OCP_REPORTING: bool = true;
+    pub const GPIO_CHIP_LABEL: &str = "pinctrl-rp1";
+    pub const PIN_PICO_BOOT: usize = 27;
+    pub const PIN_VDD_EN: usize = 26;
+    pub const PIN_USB_EN: usize = 21;
+    pub const PIN_PICO_RUN: usize = 6;
+    pub const PIN_AUX_EN: usize = 16;
+    pub const PIN_AUX_OCP: usize = 7;
+    pub const PIN_VDD_OCP: usize = 25;
+    pub const PIN_USB_OCP: usize = 20;
+}
+
 #[cfg(feature = "a06")]
 pub mod platform {
     pub const OCP_REPORTING: bool = false;
