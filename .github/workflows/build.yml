@@ -8,117 +8,76 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - name: Checkout sources
-        uses: actions/checkout@v2
+        uses: actions/checkout@v4
       - name: Install stable toolchain
-        uses: actions-rs/toolchain@v1
+        uses: dtolnay/rust-toolchain@stable
         with:
-          profile: minimal
-          toolchain: stable
-          override: true
           components: rustfmt, clippy
       - name: Run cargo fmt
-        uses: actions-rs/cargo@v1
-        with:
-          command: fmt
-          args: --all -- --check
+        run: cargo fmt --all -- --check
       - name: Run cargo clippy
-        uses: actions-rs/cargo@v1
-        with:
-          command: clippy
-          args: -- -D warnings
+        run: cargo clippy -- -D warnings
+      - name: Run cargo clippy (cm5)
+        run: cargo clippy --no-default-features --features cm5 -- -D warnings
+      - name: Run cargo clippy (cm4-gpiod)
+        run: cargo clippy --no-default-features --features cm4-gpiod -- -D warnings
+
   build:
-    name: Build
+    name: Build ${{ matrix.core }}
     runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - core: r01
+            target: riscv64gc-unknown-linux-gnu
+          - core: cm4
+            target: armv7-unknown-linux-musleabihf
+          - core: cm4-bookworm
+            target: armv7-unknown-linux-musleabihf
+          - core: cm4-gpiod
+            target: aarch64-unknown-linux-musl
+          - core: cm5
+            target: aarch64-unknown-linux-musl
+          - core: a06
+            target: armv7-unknown-linux-musleabihf
     steps:
       - name: Checkout sources
-        uses: actions/checkout@v2
+        uses: actions/checkout@v4
       - name: Install stable toolchain
-        uses: actions-rs/toolchain@v1
-        with:
-          profile: minimal
-          toolchain: stable
-          override: true
+        uses: dtolnay/rust-toolchain@stable
       - name: Install cross
-        uses: actions-rs/cargo@v1
+        run: cargo install --git https://github.com/cross-rs/cross cross
+      - name: Build
+        run: cross build --release --target=${{ matrix.target }} --no-default-features --features ${{ matrix.core }}
+      - name: Package
+        run: |
+          cp -f ./target/${{ matrix.target }}/release/upico upico
+          # ref_name is "<pr>/merge" on pull requests; keep the file name flat
+          version="${GITHUB_REF_NAME//\//-}"
+          tar -czf "upico_${version}.${{ matrix.core }}.tar.gz" \
+            readme.md LICENSE-MIT LICENSE-APACHE install.sh upico.service upico
+      - name: Upload build artifact
+        uses: actions/upload-artifact@v4
         with:
-          command: install
-          args: --git https://github.com/cross-rs/cross cross
-      - name: R-01 Build
-        run: cross build --release --target=riscv64gc-unknown-linux-gnu --no-default-features --features r01
-      - name: Copy R-01 binary
-        run : cp -f ./target/riscv64gc-unknown-linux-gnu/release/upico upico
-      - name: Compress R-01 Build
-        uses: a7ul/tar-action@v1.1.0
-        with:
-          command: c
-          files: |
-            ./readme.md
-            ./LICENSE-MIT
-            ./LICENSE-APACHE
-            ./install.sh
-            ./upico.service
-            ./upico
-          outPath: upico_${{ github.ref_name }}.r01.tar.gz
-      - name: CM4 Build
-        run: cross build --release --target=armv7-unknown-linux-musleabihf --no-default-features --features cm4
-      - name: Copy CM4 binary
-        run : cp -f ./target/armv7-unknown-linux-musleabihf/release/upico upico
-      - name: Compress CM4 Build
-        uses: a7ul/tar-action@v1.1.0
-        with:
-          command: c
-          files: |
-            ./readme.md
-            ./LICENSE-MIT
-            ./LICENSE-APACHE
-            ./install.sh
-            ./upico.service
-            ./upico
-          outPath: upico_${{ github.ref_name }}.cm4.tar.gz
-      - name: CM4 Bookworm Build
-        run: cross build --release --target=armv7-unknown-linux-musleabihf --no-default-features --features cm4-bookworm
-      - name: Copy CM4 Bookworm binary
-        run : cp -f ./target/armv7-unknown-linux-musleabihf/release/upico upico
-      - name: Compress CM4 Bookworm Build
-        uses: a7ul/tar-action@v1.1.0
-        with:
-          command: c
-          files: |
-            ./readme.md
-            ./LICENSE-MIT
-            ./LICENSE-APACHE
-            ./install.sh
-            ./upico.service
-            ./upico
-          outPath: upico_${{ github.ref_name }}.cm4-bookworm.tar.gz
-      - name: A06 Build
-        run: cross build --release --target=armv7-unknown-linux-musleabihf --no-default-features --features a06
-      - name: Copy A06 binary
-        run : cp -f ./target/armv7-unknown-linux-musleabihf/release/upico upico
-      - name: Compress A06 Build
-        uses: a7ul/tar-action@v1.1.0
-        with:
-          command: c
-          files: |
-            ./readme.md
-            ./LICENSE-MIT
-            ./LICENSE-APACHE
-            ./install.sh
-            ./upico.service
-            ./upico
-          outPath: upico_${{ github.ref_name }}.a06.tar.gz
-      - name: Upload Build Artifacts
-        uses: actions/upload-artifact@v3
-        with:
-          name: upico-installers
+          name: upico-${{ matrix.core }}
           path: upico_*.tar.gz
           retention-days: 7
-      - name: Release
-        uses: softprops/action-gh-release@v1
-        if: startsWith(github.ref, 'refs/tags/')
+
+  release:
+    name: Release
+    needs: build
+    runs-on: ubuntu-latest
+    if: startsWith(github.ref, 'refs/tags/')
+    permissions:
+      contents: write
+    steps:
+      - name: Download build artifacts
+        uses: actions/download-artifact@v4
         with:
-          files: |
-            upico_${{ github.ref_name }}.r01.tar.gz
-            upico_${{ github.ref_name }}.cm4.tar.gz
-            upico_${{ github.ref_name }}.cm4-bookworm.tar.gz
-            upico_${{ github.ref_name }}.a06.tar.gz
+          pattern: upico-*
+          merge-multiple: true
+      - name: Release
+        uses: softprops/action-gh-release@v2
+        with:
+          files: upico_*.tar.gz

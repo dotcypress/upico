@@ -14,6 +14,7 @@ clap_complete = "4.5.2"
 rmp-serde = "1.1.2"
 rusb = "0.9"
 serde = { version = "1.0.188", features = ["serde_derive"] }
+gpiocdev = { version = "0.7", optional = true }
 
 [features]
 default = ["cm4"]
@@ -21,6 +22,10 @@ a04 = []
 a06 = []
 cm4 = []
 cm4-bookworm = []
+cm4-gpiod = ["cdev"]
+cm5 = ["cdev"]
+# Drive pins through the Linux GPIO character device instead of WiringPi
+cdev = ["dep:gpiocdev"]
 r01 = []
 
 [profile.release]
@@ -28,6 +33,9 @@ strip = true
 
 [package.metadata.cross.target.riscv64gc-unknown-linux-gnu]
 image = "ghcr.io/cross-rs/riscv64gc-unknown-linux-gnu:0.2.4"
+
+[package.metadata.cross.target.aarch64-unknown-linux-musl]
+image = "ghcr.io/cross-rs/aarch64-unknown-linux-musl:0.2.4"
 
 [package.metadata.cross.target.armv7-unknown-linux-musleabihf]
 image = "ghcr.io/cross-rs/armv7-unknown-linux-musleabihf:0.2.4"
