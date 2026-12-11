@@ -1,6 +1,6 @@
 [package]
 name = "upico"
-version = "0.2.1"
+version = "0.2.2"
 authors = ["Vitaly Domnikov <oss@vitaly.codes>"]
 repository = "https://github.com/dotcypress/upico"
 description = "uPico control app"
@@ -24,7 +24,6 @@ cm4 = []
 cm4-bookworm = []
 cm4-gpiod = ["cdev"]
 cm5 = ["cdev"]
-# Drive pins through the Linux GPIO character device instead of WiringPi
 cdev = ["dep:gpiocdev"]
 r01 = []
 
